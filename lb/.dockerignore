@@ -1,0 +1,10 @@
+.git
+.gitignore
+.DS_Store
+Dockerfile
+
+lb
+*.test
+coverage.out
+.cache/
+tmp/

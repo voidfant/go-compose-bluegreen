@@ -1,0 +1,86 @@
+services: 
+  dummy-blue:
+    image: docker4w/nsenter-dockerd
+    command: sh -c "echo start"
+
+  dummy-green:
+    image: docker4w/nsenter-dockerd
+    command: sh -c "echo start"
+  
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    ports:
+      - "80:80"
+    volumes:
+      - ./files:/usr/share/nginx/html/files:ro
+      - ./nginx.conf.local:/etc/nginx/nginx.conf:ro
+    depends_on:
+      go-lb:
+        condition: service_healthy
+
+  frontend-blue:
+    image: aesa-tech-frontend:latest
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    environment:
+      NEXT_PUBLIC_API_URL: ${API_URL:-http://localhost/api}
+    ports:
+      - "3000"
+    volumes:
+      - /app/node_modules
+      - ./frontend:/app
+
+  frontend-green:
+    image: aesa-tech-frontend:latest
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    environment:
+      NEXT_PUBLIC_API_URL: ${API_URL:-http://localhost/api}
+    ports:
+      - "3000"
+    volumes:
+      - /app/node_modules
+      - ./frontend:/app
+
+  go-lb:
+    build:
+      context: ./lb
+      dockerfile: Dockerfile
+    expose:
+      - "8080" # Nginx ingress port
+    ports:
+      - "9090:9090" # Control port
+    environment:
+      - DUMMY_BLUE_ADDR=http://dummy-blue:8000
+      - DUMMY_GREEN_ADDR=http://dummy-green:8000
+      - PROXY_PORT=:8080
+      - CONTROL_PORT=:9090
+    healthcheck:
+      test: ["CMD", "/lb", "healthcheck", "http://localhost:9090/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 7
+    restart: unless-stopped
+
+  deploy-essentials:
+    image: justincormack/nsenter1
+    command: sh -c "echo start"
+    depends_on:
+      - nginx
+
+  deploy-blue:
+    image: justincormack/nsenter1
+    command: sh -c "echo start"
+    depends_on:
+      - dummy-blue
+
+  deploy-green:
+    image: justincormack/nsenter1
+    command: sh -c "echo start"
+    depends_on:
+      - dummy-green

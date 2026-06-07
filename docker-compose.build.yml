@@ -1,0 +1,22 @@
+services:
+  certbot:
+    volumes:
+      - ./certbot/:/etc/nginx
+    build:
+      context: ./certbot
+      dockerfile: Dockerfile
+      cache_from:
+        - type=registry,ref=ghcr.io/voidfant/aesa-certbot:buildcache
+      cache_to:
+        - type=registry,ref=ghcr.io/voidfant/aesa-certbot:buildcache,mode=max
+    image: ghcr.io/voidfant/aesa-certbot:${DOCKER_IMAGES_TAG:-latest}
+
+  go-lb:
+    build:
+      context: ./lb
+      dockerfile: Dockerfile
+      cache_from:
+        - type=registry,ref=ghcr.io/voidfant/aesa-go-lb:buildcache
+      cache_to:
+        - type=registry,ref=ghcr.io/voidfant/aesa-go-lb:buildcache,mode=max
+    image: ghcr.io/voidfant/aesa-go-lb:${DOCKER_IMAGES_TAG:-latest}
